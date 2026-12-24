@@ -1,6 +1,8 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 let client:S3Client|undefined;
 function storage(){const account=process.env.R2_ACCOUNT_ID,access=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,bucket=process.env.R2_BUCKET;if(!account||!access||!secret||!bucket)throw new Error("Private media storage is not configured.");client??=new S3Client({region:"auto",endpoint:`https://${account}.r2.cloudflarestorage.com`,credentials:{accessKeyId:access,secretAccessKey:secret}});return{client,bucket};}
 export async function putPrivateObject(key:string,body:Uint8Array,contentType:string){const s=storage();await s.client.send(new PutObjectCommand({Bucket:s.bucket,Key:key,Body:body,ContentType:contentType,CacheControl:"private, no-store"}));}
-export async function getPrivateObjectUrl(key:string){const s=storage();return getSignedUrl(s.client,new GetObjectCommand({Bucket:s.bucket,Key:key}),{expiresIn:900});}
+export async function getPrivateObjectUrl(key:string,disposition:"inline"|"attachment"="inline",filename="video.mp4"){const s=storage();const safeFilename=filename.replace(/[\\"\r\n]/g,"_").slice(0,120);return getSignedUrl(s.client,new GetObjectCommand({Bucket:s.bucket,Key:key,ResponseContentDisposition:`${disposition}; filename="${safeFilename}"`}),{expiresIn:900});}
+export async function getPrivateObjectBytes(key:string){const s=storage();const response=await s.client.send(new GetObjectCommand({Bucket:s.bucket,Key:key}));if(!response.Body)throw new Error("Private media object is empty.");return Buffer.from(await response.Body.transformToByteArray());}
+export async function deletePrivateObject(key:string){const s=storage();await s.client.send(new DeleteObjectCommand({Bucket:s.bucket,Key:key}));}

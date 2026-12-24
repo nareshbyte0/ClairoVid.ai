@@ -1,101 +1,96 @@
-# ClairoVid.ai — Project Status
+# Project Status — ClairoVid.ai
 
-**Updated:** November 3, 2026
-**Release:** V1 development  
-**Overall:** Core app foundation is in place; V1 is not launch-ready.
+Last updated: November 4, 2026 (Asia/Kolkata).
 
-## How to use this document
+This is the source of truth for development progress. Product and design documents describe intent; a feature is complete here only when its implementation and verification are recorded. A design approval or visible control is not evidence of working functionality.
 
-The PRD defines what V1 should do. Design and architecture documents describe intended behavior. This file tracks what is implemented and verified in the repository. A Stitch screen or a disabled UI control does not count as a working feature.
+## Current checkpoint
 
-Statuses:
+**M3 — Generate, edit, and approve a storyboard: generated, saved, and marked approved.** The river-flow storyboard was generated through the Gemini fallback and saved in the signed-in app on November 3. The app now reports it approved; scene and visual acceptance has not been independently recorded. **Current: F10, silent video generation.** The primary path uses OpenAI Image API stills for each approved scene, then renders a silent MP4 with estimated-timing captions. This uses OpenAI API credits; signed-in R2 playback/download acceptance is pending.
 
-- **Implemented:** Code is present and the stated behavior has been checked.
-- **Needs acceptance:** Code is present, but requires a real user or configured service to verify end-to-end.
-- **Partial:** Some steps work; the complete V1 behavior is missing.
-- **Not started:** No production implementation is present.
-- **Blocked:** Work needs a decision, account, provider, or environment that is currently unavailable.
+Some additional work is currently uncommitted: project-library pagination, Remotion rendering, and related generation/API changes. Local Remotion rendering and silent MP4 smoke checks passed with sample data; production build is still blocked by a Windows `EPERM` in `.next-build`.
 
-## Current feature register
+The application is not launch-ready. Authentication and personal project flows have partial signed-in acceptance, while public email delivery, durable generation orchestration, hosted video rendering, Instagram publishing, and production operations remain incomplete.
 
-| Feature | Status | Current implementation / remaining work |
-|---|---|---|
-| Public homepage and Cinema identity | Implemented | ClairoVid homepage uses the approved dark/orange direction. The same logo component is shared across public and signed-in screens. |
-| Sign-up, sign-in, and MongoDB-backed sessions | Needs acceptance | Better Auth and MongoDB are wired. Sessions are configured to persist for 30 days and refresh during active use. Production email verification requires Resend. Verify the new login and logo navigation with a real account. |
-| Signed-in logo navigation | Needs acceptance | Workspace logos go to `/dashboard`; the signed-in homepage logo and actions are session-aware. Existing sign-in/sign-up routes redirect an active session to the dashboard. Verify these paths with the user's account. |
-| Personal dashboard and project library | Partial | Owner-scoped project list, status filters, responsive navigation, and empty state are present. API listing is limited to 50; cursor-based Load more is not implemented. |
-| Project creation and private ownership | Implemented | Signed-in acceptance passed October 26: created one project, returned to My videos, and reopened it. Creation uses an authenticated idempotent POST. Repeated-request behavior was not fault-injected. |
-| Idea editor and draft autosave | Implemented | Signed-in acceptance passed October 26: entered a topic, waited for Saved, refreshed, and reopened the project; the topic remained. Concurrent-edit and forced save-failure recovery paths still need dedicated checks. |
-| Gemini brainstorming | Needs acceptance | Authenticated endpoint and three-angle UI are implemented. Provider access and output quality have not been verified in this pass. |
-| Gemini storyboard generation | Partial | The configured primary model returns HTTP 503. A 503-only fallback to `gemini-3.6-flash` is implemented for storyboard and brainstorming calls. The direct provider integration returned a schema-valid five-scene storyboard through the fallback; app persistence, editing, and approval are still unverified. |
-| Conversational storyboard/video revisions | Not started | The current editor supports direct scene edits; chat-based revision is not implemented. |
-| ElevenLabs narration and timed caption cues | Partial | The approved-storyboard endpoint creates audio and aligned VTT captions. Persistent jobs now retain storyboard/asset references and caption cues; a new owner-scoped route restores a short-lived audio URL and cues after reload. The configured male voice returned HTTP 200; female returned HTTP 400. No narration was generated in this pass. R2 access is verified, but app-level persistence and restoration still need acceptance with an approved storyboard. |
-| Editable captions | Not started | Captions can be previewed, but there is no caption editing or saved revised caption version. |
-| Persistent generation jobs and recovery | Partial | Narration preview restoration is implemented for R2-backed assets. The durable Inngest workflow, resumable stage runner, and full recovery experience are not wired. |
-| Remotion render and 1080p MP4 download | Not started | No final MP4 renderer or downloadable video is available in the app. |
-| Private R2 media storage | Needs acceptance | `.env.local` is configured for the private `clairovid-dev` bucket. Read/list and a temporary write/read/delete round trip succeeded. Verify storage through the authenticated narration flow. |
-| Instagram connection, publishing, and scheduling | Not started | Settings shows that publishing is unavailable; OAuth, publish intents, scheduling, and status reconciliation are not implemented. |
-| Password recovery, production email, and launch operations | Partial | Verification email code exists, but provider configuration, recovery flow, abuse controls, tested backups/restore, and production launch checks remain. |
+## How this document is maintained
 
-## Active milestone
+1. Work on one feature at a time. Mark it In progress and list its acceptance criteria before implementation.
+2. Implement the bounded feature and run its relevant checks.
+3. Record the command or user-acceptance evidence, result, date, and practical limits. Link evidence files where available.
+4. Mark a feature Done only when its acceptance criteria pass. Use Partial, Needs acceptance, or Blocked when work or evidence remains.
+5. Update this file with every code or configuration change, including fixes to completed features. Keep the checkpoint, feature table, and change log consistent.
+6. Commit and push each completed development milestone to [nareshbyte0/ClairoVid.ai](https://github.com/nareshbyte0/ClairoVid.ai). Verify the remote commit and report blocked or unpushed work. Exclude credentials, generated media, dependencies, and build output.
 
-**M3 — Generate, edit, and approve a storyboard: provider fallback works; signed-in acceptance pending**
+## Feature backlog — build in order
 
-The saved river-flow idea remains intact. On November 3, the primary `gemini-3.8-flash` returned HTTP 503 twice; the new fallback to `gemini-3.6-flash` generated a schema-valid five-scene story using the real provider function. The signed-in UI did not persist a storyboard during this acceptance pass, so editing and approval remain pending. The next feature in progress is M4 narration/caption recovery; it requires an approved storyboard and R2 credentials for durable output.
+| ID | Feature | Status | Completion evidence required |
+| --- | --- | --- | --- |
+| F00 | Local idea-to-video proof of concept | Done (local prototype) | Historical prototype exports and recovery results; see `prototype/` and the pipeline design. Not evidence of hosted app behavior. |
+| F01 | Next.js application foundation and Cinema UI | Implemented | App routes, shared UI, type/lint checks, production build and responsive route review. Current implementation exists; see checks below for recorded results and limits. |
+| F02 | Database, internal accounts and private sessions | Needs acceptance | Isolated MongoDB setup; sign-up/sign-in, session persistence, disabled-user and email-verification behavior verified with configured services. |
+| F03 | Private projects and idea drafts | Implemented (happy path) | Owner isolation, create/list/rename/delete behavior, autosave/reload, validation, retries and failure recovery. Create and autosave happy paths were accepted October 26; edge cases remain. |
+| F04 | Project library pagination and responsive behavior | In progress | More than 20 owned projects; verify page two, deduplication, filters, retry, ownership and narrow-screen layout. Pagination code is present in the current working tree; page-two acceptance is pending. |
+| F05 | OpenAI brainstorming | Implemented — provider smoke passed | Uses the server-side `OPENAI_API_KEY` and `OPENAI_MODEL` with strict structured output. Generic OpenAI brainstorm smoke returned three ideas; signed-in project flow acceptance pending. |
+| F06 | Storyboard generation, editing and approval | Partial — owner review pending | Generate and persist a valid storyboard; edit scenes, refresh and retain edits; approve the exact version; keep video generation gated until approval. Generation and saving passed November 3; owner review and edit persistence remain. |
+| F07 | Conversational storyboard and video revisions | Not started | Request revisions in chat, apply only intended scene changes, recover stale results and preserve approved versions. |
+| F08 | Narration and timed captions | In progress — acceptance pending | Generate from an approved storyboard, persist audio/cues in private R2, reload and restore a fresh authorized preview URL, and recover errors. Code exists; no narration has been generated because storyboard approval is pending. |
+| F09 | Durable generation jobs and recovery | Partial | Durable queue/workflow, idempotency, progress, cancellation and resumable stages verified under interruption. Current preview restoration does not provide the full workflow. |
+| F10 | OpenAI scene visuals and silent MP4 rendering | In progress — app acceptance pending | Silent route calls OpenAI Image API once per approved storyboard scene, stores the returned stills and estimated-timing VTT privately in R2, and renders H.264 1080×1920 with no audio input/track. Narration remains optional. The configured `OPENAI_API_KEY` is confirmed present without exposing its value. TypeScript/ESLint pass and generic OpenAI image/text smoke calls succeeded. Duration policy is now 30–90 seconds. Signed-in R2 playback/download and a finished no-audio MP4 remain to verify. OpenAI's Sora Videos API is retired and has no direct replacement. |
+| F11 | Caption editing and video revisions | Not started | Persist caption changes as versions and rerender; spoken changes return through storyboard approval; prior output remains recoverable. |
+| F12 | Private media storage and access | Needs app acceptance | Verify owner-authorized upload/read, short-lived URLs, expiry and missing assets through authenticated app flows. Direct R2 access passed; the full app flow remains unverified. |
+| F13 | Personal preferences | Not started | Persist timezone and future-project voice preferences without changing existing projects. |
+| F14 | Instagram connection and publishing | Not started | Official OAuth, eligibility, owner isolation, reviewed post intent, confirmed status and duplicate/unknown-outcome protection. |
+| F15 | Scheduling and schedule management | Not started | Timezone/DST and lead-time validation, durable dispatch, cancel/replace/reconnect races and status reconciliation. |
+| F16 | Full homepage, accessibility and responsive polish | Partial | Approved homepage behavior, motion, real example playback, keyboard/screen-reader review and supported viewport checks. Current dashboard showed horizontal overflow in the inspected Edge viewport. |
+| F17 | Security, recovery and production launch | Partial | Password recovery, configured email, abuse controls, privacy/deletion, tested backups/restore, two-user isolation, outage recovery, generation benchmarks and reviewed deployment. |
+
+Do not add billing, public signup, teams, or brand kits to V1 without an explicit product decision. Record infrastructure and account blockers against the affected feature.
+
+## M3 — implementation and acceptance record
+
+On November 3, the configured primary Gemini model `gemini-3.8-flash` returned HTTP 503 twice. The 503-only fallback to `gemini-3.6-flash` generated a six-scene, 208-word river-flow storyboard through the signed-in application, and the app saved it for review.
 
 Acceptance checklist:
 
-1. **Passed at provider level:** Generate and validate a storyboard through the fallback model.
-2. **Pending:** Confirm the signed-in app saves the generated storyboard.
-3. **Pending:** Confirm narration and scene visuals load and are editable.
-4. **Pending:** Save an edit, refresh, and confirm it remains.
-5. **Pending:** Confirm video generation stays unavailable until the current storyboard is approved.
+1. **Passed:** Generate and validate a storyboard through the fallback model.
+2. **Passed:** Save it through the signed-in app and open it in review.
+3. **Pending:** Owner reviews the storyboard and confirms scenes and visuals.
+4. **Pending:** Edit a scene, save, refresh and confirm it persists.
+5. **Pending:** Confirm video generation remains unavailable until this storyboard is approved.
 
-**M4 — Restore approved narration and timed captions: implementation in progress**
+## M4 — narration and caption restoration
 
-Generation jobs now retain the storyboard ID, asset references, and grouped caption cues. The new authenticated latest-generation endpoint checks project ownership and issues a fresh private audio URL; the video page attempts to restore the audio/caption preview on entry. TypeScript, ESLint, and an unauthenticated route check passed. R2 read/write access is now verified. End-to-end acceptance still needs an approved storyboard so narration can be generated and the signed audio preview restored through the app.
+Generation records now retain storyboard references, narration/caption asset IDs and grouped caption cues. An authenticated latest-generation route checks project ownership and issues a fresh private audio URL; the video page attempts to restore the preview on entry. A signed-in narration request on November 4 passed the approved-storyboard gate but ElevenLabs returned HTTP 402 (payment required or insufficient credits). The provider error now maps 402 to actionable billing guidance. No narration or captions were persisted; app acceptance is blocked until the provider account can synthesize speech.
 
-**Accepted M2 — Create a private project and persist its idea (October 26, 2026):** created one private project, saved its topic, refreshed, and reopened it from My videos. The topic remained. Duplicate-create retries and forced save-failure recovery were not fault-injected.
+Acceptance checklist:
 
-Responsive follow-up: the narrow Edge workspace viewport used for this check showed horizontal overflow on the dashboard. Check the responsive layout separately before mobile acceptance.
+1. **Blocked:** The storyboard is marked approved; narration generation returned HTTP 402 from ElevenLabs. Resolve provider credits/payment, then generate narration once.
+2. **Pending:** Verify audio and timed captions are persisted to private R2.
+3. **Pending:** Reload the video page and restore playback and captions using a fresh authorized URL.
+4. **Pending:** Verify failed or expired media recovery without losing the saved storyboard or triggering unintended duplicate synthesis.
 
-**Previous milestone M1 — Session and logo navigation:** The signed-in session is confirmed through this acceptance run. Logo navigation itself was not part of this check and remains to be rechecked.
+## Verification record
 
-## Next milestones (one at a time)
+Checks recorded through November 3, 2026:
 
-After M2 is accepted, take the next item only when the previous one is accepted:
+| Check | Evidence | Result and limits |
+| --- | --- | --- |
+| TypeScript and ESLint | `npx tsc --noEmit`; targeted ESLint on the renderer, API and UI files | Passed November 4 after the silent-video API/UI changes. |
+| Signed-out route protection | Browser smoke check and unauthenticated `GET /api/projects` | `/dashboard` and `/projects/new` redirected to `/sign-in`; API returned 401. |
+| Signed-in project and draft flow | User acceptance on October 26 | Created a project, saved a topic, refreshed and reopened it; topic remained. Duplicate-create and forced save-failure paths were not fault-injected. |
+| Gemini fallback | Signed-in app on November 3 | Primary model returned HTTP 503 twice; fallback generated and saved a six-scene, 208-word storyboard. Owner approval is pending. |
+| R2 direct access | `.env.local` configuration and temporary bucket round trip on November 3 | List and temporary write/read/delete succeeded in `clairovid-dev`; temporary object was removed. This is not app-level media acceptance. No credentials were printed or committed. |
+| Narration provider and error handling | Signed-in video page on November 4; mocked provider response after error-message change | The app request reached ElevenLabs and returned HTTP 402. Local key and voice-ID variables are configured, but the provider indicates payment/credit is required. The API now surfaces status 402 with billing guidance; a mocked 402 test passed without a provider call. Narration/R2 output remains unverified. |
+| Project pagination | Current uncommitted API and dashboard changes | Owner-scoped 20-item keyset pagination, load-more merge, deduplication and retry are implemented. Targeted checks passed November 3; page two remains unaccepted because the account has fewer than 20 projects. |
+| Remotion renderer | Current uncommitted implementation | Composition bundle passed; inspected a 1080×1920 still; a 60.3-second sample rendered to a 7.2 MB H.264 MP4 using local Chrome. This used sample data and no Gemini/ElevenLabs calls. A separate silent path is now wired to omit audio; signed-in R2 render/download with an owner-approved storyboard is pending. |
+| Production build | `npm run build` | Attempted November 4 after stopping the dev server; failed with Windows `EPERM` while creating `.next-build/server/app/api/projects/[id]`. The generated cache was cleared and `npm run dev -- --port 4173` starts successfully. Production-build verification remains open. |
+| Browser layout | Available Edge viewport | Dashboard inspected; horizontal overflow was visible. Narrow-layout follow-up remains. |
 
-1. Storyboard generation/edit/approval acceptance.
-2. One reliable, persistent narration-and-caption output path.
-3. MP4 rendering and download.
-4. Caption editing and conversational revisions.
-5. Instagram OAuth, publishing, and scheduling.
-6. Production recovery, abuse controls, backups, and release verification.
+Earlier app health reported MongoDB, auth, Gemini and ElevenLabs configured, while email, R2, Inngest and Instagram were not configured. R2 was subsequently configured and direct access verified on November 3. Email delivery, Inngest workflows and Instagram are still not verified as operational. No deployment or external publication has been performed.
 
-Each milestone should have one bounded behavior, a written acceptance checklist, implementation, and verification. Record blockers here before expanding scope. Ask the founder only when a product choice or external account is actually needed.
+## Earlier prototype evidence
 
-## Latest checks and limits
-
-- TypeScript check (`npx tsc --noEmit`): passed October 26, 2026.
-- ESLint (`eslint src --no-cache`): passed October 26, 2026.
-- Browser smoke check: public homepage loaded. Signed-out visits to `/dashboard` and `/projects/new` redirected to `/sign-in`; unauthenticated `GET /api/projects` returned 401.
-- Signed-in M2 acceptance: project creation, autosave, refresh, and reopen passed in the user's browser on October 26, 2026.
-- A direct read-only MongoDB ping from the command runner did not complete; however, authenticated create/save/reload/reopen succeeded through the app, exercising the configured database path.
-- Project creation uses an idempotent POST; `/projects/new` no longer writes to MongoDB during a GET/prefetch.
-- Draft writes now drain edits that arrive during an active request instead of leaving the newest text unsaved.
-- Duplicate-create behavior and forced save-failure recovery remain unverified; the signed-in create/save/reload/reopen happy path passed.
-- Storyboard attempt: the configured Gemini model returned HTTP 503 twice (initial request plus one retry). The saved idea remained intact; no storyboard was created.
-- Gemini storyboard requests now retry one transient 503, time out sooner, and show actionable timeout/network errors without exposing provider credentials.
-- November 2 pipeline retest: `.env.local` contains the updated Gemini key/model and the restarted server reports Gemini configured. Google's model catalog accepted the key (HTTP 200) and lists `gemini-3.8-flash`; a direct storyboard-shaped generation request plus one retry returned HTTP 503 both times (high demand), so no output was produced. No paid ElevenLabs synthesis was triggered; read-only configured voice checks returned male 200 and female 400.
-- November 2 app health: local app returned `ok`; MongoDB, auth, Gemini and ElevenLabs are configured. Email, R2 private storage, Inngest and Instagram are not configured. Without R2 and Remotion rendering, narration can only be a temporary development preview and the final MP4 stage is unavailable.
-- November 3 Gemini fallback: the configured primary returned HTTP 503 twice; the `gemini-3.6-flash` fallback succeeded through `generateStoryboard` and returned five schema-valid scenes. The river-flow prompt now avoids the inaccurate claim that gravity stops at sea level. No storyboard was persisted through the signed-in UI in this pass.
-- November 3 M4 implementation: generation jobs retain approved storyboard references, persisted cue groups, and narration/caption asset IDs. The authenticated latest-generation route returns 401 without a session as expected. The video page restores the saved preview when storage exists. R2 is still absent, and no paid ElevenLabs synthesis was triggered.
-- November 3 R2 verification: `.env.local` has all four R2 settings; app health reports private storage configured. `ListObjectsV2` succeeded for `clairovid-dev`; a temporary object write/read/delete round trip succeeded and the test object was removed. No credentials were printed or committed.
-- TypeScript (`npx tsc --noEmit`) and ESLint (`eslint src --no-cache`) passed November 3.
-- Local homepage and sign-in pages load on `http://127.0.0.1:4173/`.
-- The signed-in dashboard was visually inspected in the available Edge viewport; horizontal overflow was visible, so responsive layout still needs follow-up.
-- Production build has not been verified; do not run it concurrently with the active dev server because both use the configured `.next-build` directory.
-- Stitch's existing project opened but returned “Sorry, we hit a snag.” The dashboard implementation follows the approved Cinema references and [dashboard design handoff](./ClairoVid.ai%20-%20Dashboard%20Design.md); a new generated Stitch dashboard screen was not available to inspect.
+The local `prototype/` pipeline predates the web application. Its provider and rendering results apply only to the local evaluation pipeline. They do not prove that app-hosted jobs, media persistence, MP4 downloads or Instagram publishing work. See [Pipeline Technical Design](./ClairoVid.ai%20-%20Pipeline%20Technical%20Design.md) and [prototype README](./prototype/README.md).
 
 ## Product and design references
 
@@ -103,4 +98,21 @@ Each milestone should have one bounded behavior, a written acceptance checklist,
 - [Application System Design](./ClairoVid.ai%20-%20Application%20System%20Design.md)
 - [Pipeline Technical Design](./ClairoVid.ai%20-%20Pipeline%20Technical%20Design.md)
 - [Public Homepage Design](./ClairoVid.ai%20-%20Public%20Homepage%20DESIGN.md)
-- [Dashboard Design Handoff](./ClairoVid.ai%20-%20Dashboard%20Design.md)
+- [Dashboard Design](./ClairoVid.ai%20-%20Dashboard%20Design.md)
+
+## Change log
+
+| Date | Feature | Change | Verification |
+| --- | --- | --- | --- |
+| 2026-11-04 | Status workflow | Reorganized this file around the current checkpoint, ordered feature backlog, acceptance records, and evidence limits. Added the in-progress pagination and Remotion changes to the register. | Compared against repository status, recent commit history, existing acceptance notes, and current working-tree changes. No tests or builds run for this documentation update. |
+| 2026-11-04 | F10 MP4 renderer | Added a deterministic Remotion composition, owner-authenticated render endpoint, R2 video assets, private preview/download links, and a retry action that reuses saved narration. | Full TypeScript and ESLint, Remotion bundle, still rendering, and a 60.3-second silent-audio MP4 smoke render passed. Production build failed on Windows `EPERM`; the dev server starts. End-to-end app acceptance is pending an approved storyboard. |
+| 2026-11-04 | F10 silent video path | Added an approved-storyboard-only route that estimates caption times from text, saves VTT privately, and renders with no audio input. Updated restore and video UI to show silent MP4 as the primary action while retaining optional narration. | TypeScript and targeted ESLint passed; signed-in R2 playback/download and no-audio-track verification remain pending. |
+| 2026-11-04 | F10 silent MP4 smoke attempt | Ran the full-length sample render with no audio bytes supplied. | Remotion/Chrome did not return within three minutes, so the smoke process was stopped. No sample file was produced for independent audio-track inspection. The running dev server is available on `127.0.0.1:4173`; signed-in render acceptance remains pending. |
+| 2026-11-04 | F10 OpenAI visual integration | Added server-only OpenAI Images API scene artwork generation using the configured key, persisted scene stills with private R2 assets, rendered them into the silent MP4 composition, and added provider availability to the health response. The video API itself is not used because Sora's API has been shut down. | TypeScript/ESLint passed. A generic low-quality image request to `gpt-image-2.6-flare` succeeded (194,137-byte JPEG); no storyboard content was sent. Full MP4 render and signed-in R2 playback/download remain pending. Image API usage is billable to the configured OpenAI account. |
+| 2026-11-04 | OpenAI planning provider | Replaced app brainstorming and storyboard planning with OpenAI Responses API structured JSON output. Removed the Gemini provider and Gemini key/model variables from the app environment and config example. | TypeScript/ESLint passed; generic OpenAI text smoke returned three ideas using `gpt-6-luna`. No project content was sent. |
+| 2026-11-04 | F10 duration range | Changed renderer validation, storyboard target, and homepage copy from 60–90 to 30–90 seconds after the active silent render was rejected for being below 60 seconds. | A 57.13-second silent MP4 rendered successfully at 1080 × 1920 and was saved to private R2 storage. |
+| 2026-11-04 | F10 render recovery | Cleared the stale Next.js build cache, recovered a render job left marked `running` after its server stopped, and added a ten-minute stale-render recovery in the latest-generation route. | TypeScript/ESLint passed. Signed-in page recovered the job and rendered the saved storyboard without regenerating its OpenAI scene images. |
+| 2026-11-04 | F10 quality exports | Added 720p/1080p export selection, quality-aware MP4 download, and regeneration at the selected quality. Older outputs stay in private storage while the job points at the latest export. | Verified 1080 × 1920 57-second MP4 and regenerated 720 × 1280 57-second MP4. Downloaded the 720p MP4 successfully (3,995,880 bytes). No audio is shown in the player and the render route supplies no audio for this silent job. TypeScript and targeted ESLint passed. |
+| 2026-11-04 | Local app server recovery | Started the signed-in development app on port 4175 after port 4173 returned `EADDRINUSE` and its existing tab timed out. | Browser page and generation API worked on 4175; the video page stayed open with the completed MP4 and export controls. |
+| 2026-11-04 | MongoDB connection | Owner updated MongoDB credentials and Atlas cluster URI. Converted the SRV URI to the equivalent standard host-list form using Atlas SRV/TXT metadata, avoiding the Node SRV resolver issue. | Read-only ping to `clairovid` succeeded; the restarted app's read-only session endpoint returned HTTP 200. No login/sign-up writes were performed. `.env.local` remains git-ignored. |
+| 2026-11-04 | M4 narration errors | Mapped common ElevenLabs statuses to actionable messages and preserved HTTP 402 through the generation API for billing/credit failures. | TypeScript, targeted ESLint and mocked HTTP 402 handler passed. The signed-in provider request still requires available ElevenLabs credits/payment before narration and R2 acceptance can complete. |

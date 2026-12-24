@@ -143,7 +143,7 @@ export function IdeaEditor({ project }: { project: { id: string; title: string; 
       <div className="fieldHead"><label htmlFor="topic">What do you want to explain?</label><span>REQUIRED</span></div>
       <textarea id="topic" autoFocus maxLength={2000} placeholder="For example: Why does a river flow in one direction?" value={draft.topic} onChange={event => change("topic", event.target.value)}/>
       <div className="ideaBrainstorm">
-        <div><b>Need a starting point?</b><small>Gemini can suggest three teaching angles from your topic and notes.</small></div>
+        <div><b>Need a starting point?</b><small>OpenAI can suggest three teaching angles from your topic and notes.</small></div>
         <button type="button" className="secondaryButton brainstormButton" disabled={brainstormBusy} onClick={brainstorm}>{brainstormBusy ? "Finding ideas…" : "Brainstorm with AI"}</button>
       </div>
       {brainstormError && <div className="formError" role="alert">{brainstormError}</div>}

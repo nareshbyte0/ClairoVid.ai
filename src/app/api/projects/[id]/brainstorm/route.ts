@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { auth } from "@/auth/server";
 import { getOwnedProject } from "@/domain/project";
-import { brainstormTopics } from "@/providers/gemini";
+import { brainstormTopics } from "@/providers/openai-text";
 import { z } from "zod";
 
 export const runtime = "nodejs";

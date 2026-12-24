@@ -1,14 +1,21 @@
 import { headers } from "next/headers";
 import { auth } from "@/auth/server";
-import { createProject, listProjects, ProjectCreateConflictError } from "@/domain/project";
+import { createProject, decodeProjectCursor, listProjects, ProjectCreateConflictError } from "@/domain/project";
 import { z } from "zod";
 
 export const runtime = "nodejs";
 async function owner() { return (await auth.api.getSession({ headers: await headers() }))?.user ?? null; }
-export async function GET() {
+export async function GET(request: Request) {
   const user = await owner(); if (!user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  const projects = await listProjects(user.id);
-  return Response.json({ projects: projects.map(p => ({ id: p._id.toHexString(), title: p.title, state: p.state, updatedAt: p.updatedAt, draft: p.draft, draftRevision: p.draftRevision })) }, { headers: { "Cache-Control": "private, no-store" } });
+  const rawCursor = new URL(request.url).searchParams.get("cursor");
+  const cursor = rawCursor ? decodeProjectCursor(rawCursor) : null;
+  if (rawCursor && !cursor) return Response.json({ error: "Invalid project page cursor. Refresh the library and try again." }, { status: 400 });
+  const page = await listProjects(user.id, cursor);
+  return Response.json({
+    projects: page.projects.map(p => ({ id: p._id.toHexString(), title: p.title, state: p.state, updatedAt: p.updatedAt, draft: p.draft, draftRevision: p.draftRevision })),
+    counts: page.counts,
+    nextCursor: page.nextCursor,
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function POST(request: Request) {
   const user = await owner(); if (!user) return Response.json({ error: "Sign in required." }, { status: 401 });

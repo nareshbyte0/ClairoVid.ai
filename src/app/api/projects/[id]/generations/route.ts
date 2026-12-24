@@ -4,8 +4,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { auth } from "@/auth/server";
 import { getOwnedProject } from "@/domain/project";
 import { getDb } from "@/db/mongo";
-import { synthesizeNarration } from "@/providers/elevenlabs";
-import { putPrivateObject, getPrivateObjectUrl } from "@/storage/r2";
+import { NarrationProviderError, synthesizeNarration } from "@/providers/elevenlabs";
+import { putPrivateObject, getPrivateObjectUrl, deletePrivateObject } from "@/storage/r2";
 import { alignmentToWordCues, wordCuesToVtt } from "@/pipeline/captions";
 
 export const runtime = "nodejs";
@@ -43,6 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const jobId = new ObjectId();
   const now = new Date();
   await db.collection("jobs").insertOne({ _id: jobId, ownerId: user.id, projectId: project._id, storyboardId: new ObjectId(body.storyboardId), voicePreset: preset, type: "generation", state: "running", stage: "speech", progress: { stage: "Generating narration", completed: 0, total: 1 }, startedAt: now, createdAt: now, updatedAt: now });
+  const uploadedObjectKeys: string[] = [];
   try {
     const audio = await synthesizeNarration(narration, preset);
     const cues = alignmentToWordCues(audio.alignment);
@@ -58,7 +59,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const base = `owners/${user.id}/projects/${project._id.toHexString()}/jobs/${jobId.toHexString()}/${randomUUID()}`;
       const audioKey = `${base}.mp3`;
       const captionsKey = `${base}.vtt`;
+      // Track before each request so cleanup also covers an upload whose response was lost.
+      uploadedObjectKeys.push(audioKey);
       await putPrivateObject(audioKey, bytes, "audio/mpeg");
+      uploadedObjectKeys.push(captionsKey);
       await putPrivateObject(captionsKey, new TextEncoder().encode(wordCuesToVtt(cues)), "text/vtt; charset=utf-8");
       await db.collection("assets").insertMany([
         { _id: assetId, ownerId: user.id, projectId: project._id, jobId, kind: "narration", objectKey: audioKey, sha256, bytes: bytes.length, contentType: "audio/mpeg", state: "ready", voicePreset: preset, createdAt: new Date() },
@@ -84,7 +88,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }, { status: 202, headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Generation failed.";
+    const cleanup = await Promise.allSettled([
+      db.collection("assets").deleteMany({ ownerId: user.id, projectId: project._id, jobId }),
+      ...uploadedObjectKeys.map(key => deletePrivateObject(key)),
+    ]);
+    if (cleanup.some(result => result.status === "rejected")) {
+      console.error("Narration artifact cleanup is incomplete.", { jobId: jobId.toHexString() });
+    }
     await db.collection("jobs").updateOne({ _id: jobId, ownerId: user.id }, { $set: { state: "failed", stage: "speech", sanitizedError: message, updatedAt: new Date() } });
-    return Response.json({ error: message, jobId: jobId.toHexString() }, { status: 503 });
+    const status = error instanceof NarrationProviderError && error.status === 402 ? 402 : 503;
+    return Response.json({ error: message, jobId: jobId.toHexString() }, { status });
   }
 }

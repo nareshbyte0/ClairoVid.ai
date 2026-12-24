@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { auth } from "@/auth/server";
 import { getOwnedProject } from "@/domain/project";
-import { generateStoryboard } from "@/providers/gemini";
+import { generateStoryboard } from "@/providers/openai-text";
 export const runtime = "nodejs";
 export const maxDuration = 150;
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {

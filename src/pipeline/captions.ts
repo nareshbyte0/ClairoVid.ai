@@ -1,6 +1,23 @@
 export type WordCue = { text: string; start: number; end: number };
 type Alignment = { characters?: unknown; character_start_times_seconds?: unknown; character_end_times_seconds?: unknown };
 
+export function estimateSceneWordCues(scenes: { narration: string }[], wordsPerMinute = 145): WordCue[] {
+  const secondsPerWord = 60 / wordsPerMinute;
+  const cues: WordCue[] = [];
+  let cursor = 0;
+  for (const scene of scenes) {
+    const words = [...scene.narration.matchAll(/\S+/gu)].map(match => match[0]);
+    for (let i = 0; i < words.length; i += 5) {
+      const phrase = words.slice(i, i + 5);
+      const start = cursor;
+      cursor += phrase.length * secondsPerWord;
+      cues.push({ text: phrase.join(" "), start, end: cursor });
+    }
+    cursor += 0.45;
+  }
+  return cues;
+}
+
 export function alignmentToWordCues(value: unknown): WordCue[] {
   const alignment = value as Alignment;
   if (!Array.isArray(alignment?.characters) || !Array.isArray(alignment.character_start_times_seconds) || !Array.isArray(alignment.character_end_times_seconds)) {
