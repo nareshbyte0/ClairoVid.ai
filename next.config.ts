@@ -2,6 +2,6 @@ import type { NextConfig } from "next";
 const isDevelopment = process.env.NODE_ENV === "development";
 const config: NextConfig = {
   serverExternalPackages: ["mongodb", "@remotion/bundler", "@remotion/renderer"],
-  distDir: isDevelopment ? ".next-dev" : ".next-build",
+  distDir: isDevelopment ? ".next-dev" : ".next",
 };
 export default config;

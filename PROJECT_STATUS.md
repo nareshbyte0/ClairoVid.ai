@@ -1,6 +1,6 @@
 # Project Status — ClairoVid.ai
 
-Last updated: November 4, 2026 (Asia/Kolkata).
+Last updated: December 25, 2026 (Asia/Kolkata).
 
 This is the source of truth for development progress. Product and design documents describe intent; a feature is complete here only when its implementation and verification are recorded. A design approval or visible control is not evidence of working functionality.
 
@@ -8,7 +8,7 @@ This is the source of truth for development progress. Product and design documen
 
 **M3 — Generate, edit, and approve a storyboard: generated, saved, and marked approved.** The river-flow storyboard was generated through the Gemini fallback and saved in the signed-in app on November 3. The app now reports it approved; scene and visual acceptance has not been independently recorded. **Current: F10, silent video generation.** The primary path uses OpenAI Image API stills for each approved scene, then renders a silent MP4 with estimated-timing captions. This uses OpenAI API credits; signed-in R2 playback/download acceptance is pending.
 
-Some additional work is currently uncommitted: project-library pagination, Remotion rendering, and related generation/API changes. Local Remotion rendering and silent MP4 smoke checks passed with sample data; production build is still blocked by a Windows `EPERM` in `.next-build`.
+Project-library pagination, Remotion rendering, and related generation/API changes are in the current branch. Local Remotion rendering and silent MP4 smoke checks passed with sample data. After a Vercel `NEXT_OUTPUT_DIR_MISSING` error, production output is configured to use `.next` while development remains isolated in `.next-dev`; the local production build now completes successfully. Signed-in R2 playback/download acceptance remains pending.
 
 The application is not launch-ready. Authentication and personal project flows have partial signed-in acceptance, while public email delivery, durable generation orchestration, hosted video rendering, Instagram publishing, and production operations remain incomplete.
 
@@ -71,7 +71,7 @@ Acceptance checklist:
 
 ## Verification record
 
-Checks recorded through November 3, 2026:
+Checks recorded through December 25, 2026:
 
 | Check | Evidence | Result and limits |
 | --- | --- | --- |
@@ -83,7 +83,8 @@ Checks recorded through November 3, 2026:
 | Narration provider and error handling | Signed-in video page on November 4; mocked provider response after error-message change | The app request reached ElevenLabs and returned HTTP 402. Local key and voice-ID variables are configured, but the provider indicates payment/credit is required. The API now surfaces status 402 with billing guidance; a mocked 402 test passed without a provider call. Narration/R2 output remains unverified. |
 | Project pagination | Current uncommitted API and dashboard changes | Owner-scoped 20-item keyset pagination, load-more merge, deduplication and retry are implemented. Targeted checks passed November 3; page two remains unaccepted because the account has fewer than 20 projects. |
 | Remotion renderer | Current uncommitted implementation | Composition bundle passed; inspected a 1080×1920 still; a 60.3-second sample rendered to a 7.2 MB H.264 MP4 using local Chrome. This used sample data and no Gemini/ElevenLabs calls. A separate silent path is now wired to omit audio; signed-in R2 render/download with an owner-approved storyboard is pending. |
-| Production build | `npm run build` | Attempted November 4 after stopping the dev server; failed with Windows `EPERM` while creating `.next-build/server/app/api/projects/[id]`. The generated cache was cleared and `npm run dev -- --port 4173` starts successfully. Production-build verification remains open. |
+| Vercel output directory | User-reported `NEXT_OUTPUT_DIR_MISSING`; `next.config.ts` and `next-env.d.ts` | Production `distDir` now resolves to `.next`, matching Vercel's configured default; development remains `.next-dev`. `next typegen` generated `.next/types/routes.d.ts`, and the production output includes `.next/routes-manifest.json` and `.next/BUILD_ID`. A new Vercel deployment after this fix has not yet been observed. |
+| Production build | `npm run build` | The November 4 build failed with Windows `EPERM` while creating `.next-build/server/app/api/projects/[id]`. On December 25, after switching production output to `.next`, the build completed with exit code 0, including lint/type validation, static page generation, and build traces. |
 | Browser layout | Available Edge viewport | Dashboard inspected; horizontal overflow was visible. Narrow-layout follow-up remains. |
 
 Earlier app health reported MongoDB, auth, Gemini and ElevenLabs configured, while email, R2, Inngest and Instagram were not configured. R2 was subsequently configured and direct access verified on November 3. Email delivery, Inngest workflows and Instagram are still not verified as operational. No deployment or external publication has been performed.
@@ -104,6 +105,7 @@ The local `prototype/` pipeline predates the web application. Its provider and r
 
 | Date | Feature | Change | Verification |
 | --- | --- | --- | --- |
+| 2026-12-25 | F01 Vercel build output | Changed production `distDir` back to `.next` to match Vercel's output directory; kept development output isolated in `.next-dev`. Removed the stale `.next-build` TypeScript type include and regenerated the route type reference. | `npx next typegen`, `npm run lint`, and `npm run build` passed. The build produced `.next/routes-manifest.json` and `.next/BUILD_ID`. Vercel redeployment is pending. |
 | 2026-11-04 | Status workflow | Reorganized this file around the current checkpoint, ordered feature backlog, acceptance records, and evidence limits. Added the in-progress pagination and Remotion changes to the register. | Compared against repository status, recent commit history, existing acceptance notes, and current working-tree changes. No tests or builds run for this documentation update. |
 | 2026-11-04 | F10 MP4 renderer | Added a deterministic Remotion composition, owner-authenticated render endpoint, R2 video assets, private preview/download links, and a retry action that reuses saved narration. | Full TypeScript and ESLint, Remotion bundle, still rendering, and a 60.3-second silent-audio MP4 smoke render passed. Production build failed on Windows `EPERM`; the dev server starts. End-to-end app acceptance is pending an approved storyboard. |
 | 2026-11-04 | F10 silent video path | Added an approved-storyboard-only route that estimates caption times from text, saves VTT privately, and renders with no audio input. Updated restore and video UI to show silent MP4 as the primary action while retaining optional narration. | TypeScript and targeted ESLint passed; signed-in R2 playback/download and no-audio-track verification remain pending. |
