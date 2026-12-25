@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { getAuthDb } from "@/db/mongo";
+import { resolveAuthUrls } from "@/auth/urls";
 
 const requireEmailVerification = process.env.NODE_ENV === "production";
+const authUrls = resolveAuthUrls();
 
 export const auth = betterAuth({
   database: mongodbAdapter(getAuthDb()),
@@ -23,7 +25,7 @@ export const auth = betterAuth({
       if (!response.ok) throw new Error("Could not send the verification email.");
     },
   },
-  trustedOrigins: (process.env.BETTER_AUTH_TRUSTED_ORIGINS || process.env.BETTER_AUTH_URL || "http://localhost:3000").split(",").map((s) => s.trim()),
+  ...(authUrls.trustedOrigins.length ? { trustedOrigins: authUrls.trustedOrigins } : {}),
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: authUrls.baseURL,
 });
